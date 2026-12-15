@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
 import {AppState, Platform} from 'react-native';
 
-const api = process.env.EXPO_PUBLIC_DAR_API_URL?.replace(/\/$/, '') ??
+export const api = process.env.EXPO_PUBLIC_DAR_API_URL?.replace(/\/$/, '') ??
   (Platform.OS === 'web' ? '' : null);
 
 export function useListings(samples) {

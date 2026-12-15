@@ -3,3 +3,13 @@ node_modules/
 .env
 __pycache__/
 /dar/assets/pixel8/
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+*.sqlite*
+google-services.json
+GoogleService-Info.plist

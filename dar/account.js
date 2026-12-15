@@ -39,6 +39,7 @@ async function submitAccount(event) {
   } catch(error){message.textContent=error.message;form.querySelector('button').disabled=false}
 }
 function applyMember(value){
+  currentThread=null;
   member=value;owner=value?[value.first,value.last].join(' '):'';
   homes=homes.filter(h=>!h.mine).concat(read(scoped('mine'),[]));
   saved=read(scoped('saved'),value?[]:[1,2]);

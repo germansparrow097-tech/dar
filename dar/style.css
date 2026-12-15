@@ -6,3 +6,14 @@ main{padding-top:42px}.welcome{height:100dvh;padding:32px 24px;display:flex;flex
 .dar-logo{width:49px;display:block}.welcome .dar-logo{width:96px;margin:auto;background:#fbf6efe8;border-radius:18px;padding:9px}.brand{margin-bottom:18px}.identity{display:flex;align-items:center;gap:15px}.identity h2,.identity p{margin:0}.portrait,.initial{width:68px;height:68px;object-fit:cover;border-radius:50%}.initial{display:grid;place-items:center;background:#e9d6c4;font:32px Georgia}.identity p{overflow-wrap:anywhere}.photo-control{margin-top:18px}.link{margin-top:14px;width:100%}[role=alert]{color:#983c20}.filters{align-items:end}.filters label{font-size:11px;max-width:36%;margin:0}.filters input{padding:7px;margin-top:2px}.map-city{font-size:17px;margin:14px 0 8px}
 #location-map{height:36vh;min-height:240px;border-radius:16px;isolation:isolate}
 .dar-pin{background:#a64728;color:white;border:2px solid white;border-radius:18px;text-align:center;font:bold 13px/26px Arial;box-shadow:0 2px 5px #39201140}
+input:hover, textarea:hover, select:hover {border-color:#ba6a49}
+input:focus, textarea:focus, select:focus {
+  border-color:#a63e21;
+  outline:2px solid #a63e21;
+  outline-offset:1px;
+  box-shadow:0 0 0 5px #a63e2117;
+}
+#thread {padding-bottom:84px;overflow-wrap:anywhere}
+#inquiries button {width:100%;margin-bottom:10px;text-align:start;overflow-wrap:anywhere}
+#inquiries small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#thread .bubble {white-space:pre-wrap}

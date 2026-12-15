@@ -1,7 +1,9 @@
+import Field from './Field';
+import Messages from './Messages';
 import {useListings} from './useListings';
 import RentalMap from './RentalMap';
 import React,{useState} from 'react';
-import {SafeAreaView,StatusBar,View,ScrollView,Text,TextInput,Pressable,Image,StyleSheet} from 'react-native';
+import {SafeAreaView,StatusBar,View,ScrollView,Text,Pressable,Image,StyleSheet} from 'react-native';
 
 const images=[require('./photos/salon.jpg'),require('./photos/studio.jpg'),require('./photos/tile-0.jpg')];
 const samples=[
@@ -26,8 +28,8 @@ export default function App(){
  const chosen=visible.find(home=>home.id===pin)||visible[0];
  return <SafeAreaView style={s.screen}><StatusBar barStyle="dark-content"/><View style={s.page}><View style={s.header}><Text style={s.logo}>dar<Text style={s.accent}>.</Text></Text><Text style={s.label}>{offline?'Actualisation impossible':'Démo · annonces et exemples'}</Text></View>
  {tab==='Carte'?<View style={[s.body,{flex:1}]}>
-   <TextInput accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/>
-   <TextInput accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/>
+   <Field accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/>
+   <Field accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/>
    {chosen ? <>
      <RentalMap key={visible.map(home=>home.id).join('-')} homes={visible} onSelect={setPin}/>
      <Pressable accessibilityRole="button" style={[s.card,{flexDirection:'row',alignItems:'center'}]} onPress={()=>open('Détails',chosen.id)}>
@@ -40,10 +42,11 @@ export default function App(){
      </Pressable>
    </>:<Text>Aucun logement trouvé.</Text>}
  </View>:<ScrollView key={tab+selected} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
- {tab==='Détails'&&h?<><Button onPress={()=>open(previous)}>‹ Retour</Button><Image source={h.source || images[h.image]} style={s.photo}/><Text style={s.heading}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text><Text>{h.rooms} chambre(s) · {h.owner}</Text><Button onPress={()=>heart(h.id)}>{saved.includes(h.id)?'♥ Enregistré':'♡ Enregistrer'}</Button><Button active onPress={()=>open('Conversation',h.id)}>Contacter le propriétaire</Button></>:
- tab==='Conversation'&&h?<><Button onPress={()=>open('Messages')}>‹ Messages</Button><Text style={s.heading}>{h.owner}</Text><Text>{h.title} · {h.city}</Text>{(threads[h.id]||[]).map((m,i)=><Text key={i} style={s.bubble}>{m}</Text>)}<TextInput style={s.input} placeholder="Écrire un message de test" value={draft} onChangeText={type}/><Button active onPress={()=>{if(draft.trim()){write({...threads,[h.id]:[...(threads[h.id]||[]),draft.trim()]});type('')}}}>Envoyer</Button></>:
- tab==='Messages'?<><Text style={s.heading}>Messages</Text>{listings.filter(item=>threads[item.id]).map(({id,owner,title})=><Button key={id} onPress={()=>open('Conversation',Number(id))}>{owner} · {title}</Button>)}</>:
- <><Text style={s.heading}>{tab==='Accueil'?'Trouver un logement':'Logements enregistrés'}</Text>{tab==='Accueil'&&<><TextInput accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/><TextInput accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/></>}
+ {tab==='Détails'&&h?<><Button onPress={()=>open(previous)}>‹ Retour</Button><Image source={h.source || images[h.image]} style={s.photo}/><Text style={s.heading}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text><Text>{h.rooms} chambre(s) · {h.owner}</Text><Button onPress={()=>heart(h.id)}>{saved.includes(h.id)?'♥ Enregistré':'♡ Enregistrer'}</Button><Button active onPress={()=>open(h.mine?'Messages':'Conversation',h.id)}>Contacter le propriétaire</Button></>:
+ tab==='Conversation'&&h?.shared?<Messages home={h} back={()=>open('Messages')}/>:
+ tab==='Conversation'&&h?<><Button onPress={()=>open('Messages')}>‹ Messages</Button><Text style={s.heading}>{h.owner}</Text><Text>{h.title} · {h.city}</Text>{(threads[h.id]||[]).map((m,i)=><Text key={i} style={s.bubble}>{m}</Text>)}<Field style={s.input} placeholder="Écrire un message de test" value={draft} onChangeText={type}/><Button active onPress={()=>{if(draft.trim()){write({...threads,[h.id]:[...(threads[h.id]||[]),draft.trim()]});type('')}}}>Envoyer</Button></>:
+ tab==='Messages'?<><Text style={s.heading}>Messages</Text><Messages/><Text style={s.label}>Conversations de démonstration</Text>{listings.filter(item=>threads[item.id]).map(({id,owner,title})=><Button key={id} onPress={()=>open('Conversation',Number(id))}>{owner} · {title}</Button>)}</>:
+ <><Text style={s.heading}>{tab==='Accueil'?'Trouver un logement':'Logements enregistrés'}</Text>{tab==='Accueil'&&<><Field accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/><Field accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/></>}
  {visible.map(h=><View key={h.id} style={s.card}><Pressable accessibilityRole="button" onPress={()=>open('Détails',h.id)}><Image source={h.source || images[h.image]} style={s.photo}/><View style={s.info}><Text style={s.title}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text></View></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Favori" style={s.heart} onPress={()=>heart(h.id)}><Text style={s.price}>{saved.includes(h.id)?'♥':'♡'}</Text></Pressable></View>)}{!visible.length&&<Text>Aucun logement trouvé.</Text>}</>}
  </ScrollView>}<View style={s.nav}>{['Accueil','Carte','Favoris','Messages'].map(t=><Button key={t} active={t===tab} onPress={()=>open(t)}>{t}</Button>)}</View></View></SafeAreaView>
 }

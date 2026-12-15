@@ -32,14 +32,36 @@ function locationMap() {
   const points=results.map(h=>[h.coordinate.latitude,h.coordinate.longitude]);
   if(!points.length){map.setView([31.8,-7],5);return}
   map.fitBounds(points,{padding:[42,36],maxZoom:14});
-  results.forEach((h,i)=>{
-    const icon=L.divIcon({className:'dar-pin',iconSize:[78,30],html:Number(h.price)+' DH'});
-    L.marker(points[i],{icon,title:h.city+' · '+h.area}).addTo(map).on('click',()=>{
-      selected=h.id;
-      document.querySelector('.map-preview').innerHTML=previewHome(h);
-      document.querySelector('.map-city').textContent=h.city+' · '+h.area;
-    });
+  const groups=new Map();
+  results.forEach((home,i)=>{
+    const key=points[i].join(',');
+    if(!groups.has(key))groups.set(key,{point:points[i],items:[]});
+    groups.get(key).items.push(home);
   });
+  for(const {point,items} of groups.values()){
+    const first=items[0];
+    const label=items.length===1?Number(first.price)+' DH':items.length+t(' biens',' مساكن');
+    const icon=L.divIcon({className:'dar-pin',iconSize:[78,30],html:label});
+    const marker=L.marker(point,{icon,title:first.city+' · '+first.area}).addTo(map);
+    function chooseHome(home){
+      selected=home.id;
+      map.closePopup();
+      document.querySelector('.map-preview').innerHTML=previewHome(home);
+      document.querySelector('.map-city').textContent=home.city+' · '+home.area;
+    }
+    if(items.length===1)marker.on('click',()=>chooseHome(first));
+    else{
+      const list=document.createElement('div');
+      list.style.cssText='display:grid;gap:4px;max-height:160px;overflow:auto';
+      for(const home of items){
+        const button=document.createElement('button');
+        button.textContent=home.title+' · '+rent(home);
+        button.onclick=()=>chooseHome(home);
+        list.append(button);
+      }
+      marker.bindPopup(list);
+    }
+  }
 }
 function previewHome(h){
   return card(h)+btn(t('Voir l’annonce','عرض الإعلان'),'detail('+h.id+')');
