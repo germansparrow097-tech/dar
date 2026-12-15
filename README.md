@@ -1,2 +1,21 @@
-# dar
-Dar is a Moroccan rental marketplace built with React Native and Expo. Discover homes, explore listings on an interactive map, publish rental properties, and connect directly with owners. Designed for Morocco with Arabic and French support.
+![Dar — Trouver un logement au Maroc](docs/dar.jpg)
+
+# Dar
+
+Dar is a Moroccan rental marketplace in development. The [React Native and Expo demo](mobile) includes six fictional homes. Search by city or neighborhood, set a monthly budget in dirhams, save a listing, and try a local conversation.
+
+## Expo demo
+
+| Search for a home | View the listing |
+| --- | --- |
+| <img src="docs/explore.png" width="300" alt="Rental feed with city and monthly budget filters"> | <img src="docs/listing.png" width="300" alt="Apartment in Gauthier with rent and contact button"> |
+
+These screenshots come from the Expo web build. Favorites and messages reset when you reload the demo.
+
+## Web prototype
+
+The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map is illustrative. The Python server stores accounts and profile photos in SQLite. The [Supabase migration](supabase/migrations) is included for future deployment.
+
+| Welcome | Arabic search | Owner preview |
+| --- | --- | --- |
+| ![Welcome screen](dar/review/welcome.png) | ![Right-to-left rental feed](dar/review/ar-home.png) | ![Review a listing before publication](dar/review/create-preview.png) |
