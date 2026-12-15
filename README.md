@@ -14,8 +14,14 @@ These screenshots come from the Expo web build. Favorites and messages reset whe
 
 ## Web prototype
 
-The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map is illustrative. The Python server stores accounts and profile photos in SQLite. The [Supabase migration](supabase/migrations) is included for future deployment.
+The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map is illustrative. The Node.js and Express server stores accounts and profile photos in SQLite. The [Supabase migration](supabase/migrations) is included for future deployment.
 
 | Welcome | Arabic search | Owner preview |
 | --- | --- | --- |
 | ![Welcome screen](dar/review/welcome.png) | ![Right-to-left rental feed](dar/review/ar-home.png) | ![Review a listing before publication](dar/review/create-preview.png) |
+
+## Run the web app and API
+
+Use Node.js 24 or later. From the repository root, run `npm ci` and then `npm start`. Open [localhost:3000](http://localhost:3000).
+
+Set `PORT` to change the listener and `DAR_DATABASE` to select an existing SQLite file. The default is `dar-data.sqlite3` in the repository root. Existing Dar passwords, sessions and avatars use the same database format.
