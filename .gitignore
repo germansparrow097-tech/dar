@@ -2,3 +2,4 @@ dar-data.sqlite3*
 node_modules/
 .env
 __pycache__/
+/dar/assets/pixel8/

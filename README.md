@@ -25,3 +25,9 @@ The [web prototype](dar) explores French and Arabic layouts, map previews and ow
 Use Node.js 24 or later. From the repository root, run `npm ci` and then `npm start`. Open [localhost:3000](http://localhost:3000).
 
 Set `PORT` to change the listener and `DAR_DATABASE` to select an existing SQLite file. The default is `dar-data.sqlite3` in the repository root. Existing Dar passwords, sessions and avatars use the same database format.
+
+## Map in the Expo demo
+
+Select **Carte** to explore the six sample homes. Search by city or neighborhood and set a monthly budget. Locations are approximate neighborhood points. The Expo web build uses Leaflet with OpenStreetMap tiles. Native builds use react-native-maps. For standalone Android builds, configure a restricted Google Maps SDK for Android key in the [Expo app configuration](https://docs.expo.dev/versions/v54.0.0/sdk/map-view/).
+
+<img src="docs/map.png" width="280" alt="Agdal, Rabat on the Expo web map with the 3,200 DH studio selected">
