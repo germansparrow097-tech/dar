@@ -1,0 +1,30 @@
+import React,{useState} from 'react';
+import {SafeAreaView,StatusBar,View,ScrollView,Text,TextInput,Pressable,Image,StyleSheet} from 'react-native';
+
+const images=[require('./photos/salon.jpg'),require('./photos/studio.jpg'),require('./photos/tile-0.jpg')];
+const listings=[
+ ['Appartement lumineux','Casablanca','Gauthier',4500,2,'Yasmine',0],
+ ['Studio avec terrasse','Rabat','Agdal',3200,1,'Mehdi',1],
+ ['Maison avec patio','Marrakech','Guéliz',6400,3,'Salma',2],
+ ['Studio ensoleillé','Tanger','Malabata',3700,1,'Amine',1],
+ ['Appartement familial','Fès','Agdal',4100,3,'Nora',0],
+ ['Maison du quartier','Agadir','Talborjt',5300,2,'Idriss',2]
+].map(([title,city,area,price,rooms,owner,image],id)=>({id,title,city,area,price,rooms,owner,image}));
+const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function Button({children,onPress,active=false}){return <Pressable accessibilityRole="button" onPress={onPress} style={[s.button,active&&s.on]}><Text style={{color:active?'white':'#392e24',fontWeight:'600'}}>{children}</Text></Pressable>}
+export default function App(){
+ const [tab,setTab]=useState('Accueil'),[query,search]=useState(''),[budget,limit]=useState(''),[selected,select]=useState(null),[saved,save]=useState([1]),[threads,write]=useState({0:['Bonjour, samedi matin est disponible pour une visite.']}),[draft,type]=useState('');
+ const h=listings[selected],rent=h=>h.price.toLocaleString('fr-FR')+' DH / mois';
+ function open(t,id=null){setTab(t);select(id);type('')}
+ function heart(id){save(previous=>previous.includes(id)?previous.filter(x=>x!==id):[...previous,id])}
+ const visible=listings.filter(h=>tab==='Favoris'?saved.includes(h.id):normalize(h.city+' '+h.area+' '+h.title).includes(normalize(query.trim()))&&(!budget||h.price<=Number(budget)));
+ return <SafeAreaView style={s.screen}><StatusBar barStyle="dark-content"/><View style={s.page}><View style={s.header}><Text style={s.logo}>dar<Text style={s.accent}>.</Text></Text><Text style={s.label}>Démo · logements fictifs</Text></View>
+ <ScrollView key={tab+selected} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+ {tab==='Détails'&&h?<><Button onPress={()=>open('Accueil')}>‹ Retour</Button><Image source={images[h.image]} style={s.photo}/><Text style={s.heading}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text><Text>{h.rooms} chambre(s) · {h.owner}</Text><Button onPress={()=>heart(h.id)}>{saved.includes(h.id)?'♥ Enregistré':'♡ Enregistrer'}</Button><Button active onPress={()=>open('Conversation',h.id)}>Contacter le propriétaire</Button></>:
+ tab==='Conversation'&&h?<><Button onPress={()=>open('Messages')}>‹ Messages</Button><Text style={s.heading}>{h.owner}</Text><Text>{h.title} · {h.city}</Text>{(threads[h.id]||[]).map((m,i)=><Text key={i} style={s.bubble}>{m}</Text>)}<TextInput style={s.input} placeholder="Écrire un message de test" value={draft} onChangeText={type}/><Button active onPress={()=>{if(draft.trim()){write({...threads,[h.id]:[...(threads[h.id]||[]),draft.trim()]});type('')}}}>Envoyer</Button></>:
+ tab==='Messages'?<><Text style={s.heading}>Messages</Text>{Object.keys(threads).map(id=><Button key={id} onPress={()=>open('Conversation',Number(id))}>{listings[id].owner} · {listings[id].title}</Button>)}</>:
+ <><Text style={s.heading}>{tab==='Accueil'?'Trouver un logement':'Logements enregistrés'}</Text>{tab==='Accueil'&&<><TextInput accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/><TextInput accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/></>}
+ {visible.map(h=><View key={h.id} style={s.card}><Pressable accessibilityRole="button" onPress={()=>open('Détails',h.id)}><Image source={images[h.image]} style={s.photo}/><View style={s.info}><Text style={s.title}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text></View></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Favori" style={s.heart} onPress={()=>heart(h.id)}><Text style={s.price}>{saved.includes(h.id)?'♥':'♡'}</Text></Pressable></View>)}{!visible.length&&<Text>Aucun logement trouvé.</Text>}</>}
+ </ScrollView><View style={s.nav}>{['Accueil','Favoris','Messages'].map(t=><Button key={t} active={t===tab} onPress={()=>open(t)}>{t}</Button>)}</View></View></SafeAreaView>
+}
+const s=StyleSheet.create({screen:{flex:1,backgroundColor:'#fbf6ef',paddingTop:StatusBar.currentHeight||0},page:{flex:1,width:'100%',maxWidth:412,alignSelf:'center'},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,paddingTop:12},logo:{fontFamily:'serif',fontWeight:'bold',fontSize:48,color:'#27221d'},accent:{color:'#a84628'},label:{color:'#716456',fontSize:12},body:{padding:16,gap:12},heading:{fontSize:28,fontWeight:'700',color:'#26211d'},input:{backgroundColor:'#fffaf5',padding:12,borderWidth:1,borderColor:'#ded4c8',borderRadius:14},card:{backgroundColor:'#fffaf3',borderRadius:16,borderWidth:1,borderColor:'#e4d9cb',overflow:'hidden'},photo:{width:'100%',height:200},info:{padding:12,gap:4},title:{fontSize:21,fontWeight:'bold'},price:{color:'#a63e21',fontSize:18,fontWeight:'bold'},heart:{position:'absolute',right:10,top:10,backgroundColor:'#fffaf4',padding:9,borderRadius:24},button:{backgroundColor:'#eee7dc',padding:12,borderRadius:15,alignItems:'center'},on:{backgroundColor:'#a64728'},nav:{flexDirection:'row',justifyContent:'space-evenly',padding:10,borderTopWidth:1,borderColor:'#ddd2c5'},bubble:{backgroundColor:'#e7e7d7',padding:12,borderRadius:14}})
