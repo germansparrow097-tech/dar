@@ -35,7 +35,7 @@ async function submitAccount(event) {
   form.querySelector('button').disabled=true;
   try {
     applyMember(await requestAccount(registering?'register':'login',data));
-    go(pending);render();
+    await refreshHomes();go(pending);render();
   } catch(error){message.textContent=error.message;form.querySelector('button').disabled=false}
 }
 function applyMember(value){
@@ -56,4 +56,4 @@ async function uploadAvatar(input){
  await requestAccount('photo',file);member.hasPhoto=true;photoVersion=Date.now();render()}
  catch(error){document.querySelector('#photoError').textContent=error.message}
 }
-async function logout(){await requestAccount('logout',{});applyMember(null);draft={};go('profile');render()}
+async function logout(){await requestAccount('logout',{});applyMember(null);draft={};await refreshHomes();go('profile');render()}

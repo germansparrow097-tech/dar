@@ -1,3 +1,4 @@
+import { registerListings } from './listings.js';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -135,6 +136,8 @@ app.post('/api/photo', express.raw({ type: () => true, limit: '5mb' }), async (r
   res.json({ ok: true });
 });
 
+registerListings(app, db);
+app.use('/leaflet', express.static(join(import.meta.dirname,'node_modules/leaflet/dist')));
 app.use(express.static(join(import.meta.dirname, 'dar')));
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);

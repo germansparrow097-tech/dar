@@ -14,7 +14,7 @@ These screenshots come from the Expo web build. Favorites and messages reset whe
 
 ## Web prototype
 
-The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map is illustrative. The Node.js and Express server stores accounts and profile photos in SQLite. The [Supabase migration](supabase/migrations) is included for future deployment.
+The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map uses Leaflet and OpenStreetMap. Signed-in owners can place a pin, publish a listing with photos, edit it and mark it rented. The Node.js and Express server stores accounts and profile photos in SQLite. The [Supabase migration](supabase/migrations) is included for future deployment.
 
 | Welcome | Arabic search | Owner preview |
 | --- | --- | --- |
@@ -28,6 +28,8 @@ Set `PORT` to change the listener and `DAR_DATABASE` to select an existing SQLit
 
 ## Map in the Expo demo
 
-Select **Carte** to explore the six sample homes. Search by city or neighborhood and set a monthly budget. Locations are approximate neighborhood points. The Expo web build uses Leaflet with OpenStreetMap tiles. Native builds use react-native-maps. For standalone Android builds, configure a restricted Google Maps SDK for Android key in the [Expo app configuration](https://docs.expo.dev/versions/v54.0.0/sdk/map-view/).
+Select **Carte** to explore the six sample homes. Search by city or neighborhood and set a monthly budget. Locations are approximate neighborhood points. The Expo web build uses Leaflet with OpenStreetMap tiles. Native builds use react-native-maps. For standalone Android builds, set `GOOGLE_MAPS_ANDROID_KEY` to a restricted Google Maps SDK for Android key in the [Expo app configuration](https://docs.expo.dev/versions/v54.0.0/sdk/map-view/).
 
 <img src="docs/map.png" width="280" alt="Agdal, Rabat on the Expo web map with the 3,200 DH studio selected">
+
+Set `EXPO_PUBLIC_DAR_API_URL` to the reachable HTTPS origin of the Express server for native listing discovery. Expo web defaults to the same origin. The mobile demo displays published homes alongside the six examples. Posting is available in the web app.
