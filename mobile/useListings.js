@@ -4,7 +4,7 @@ import {AppState, Platform} from 'react-native';
 export const api = process.env.EXPO_PUBLIC_DAR_API_URL?.replace(/\/$/, '') ??
   (Platform.OS === 'web' ? '' : null);
 
-export function useListings(samples) {
+export function useListings(samples, tab) {
   const [homes, setHomes] = useState(samples);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
@@ -15,7 +15,7 @@ export function useListings(samples) {
       controller = new AbortController();
       const {signal} = controller;
       try {
-        const response = await fetch(api + '/api/listings', {signal});
+        const response = await fetch(api + '/api/listings', {signal, credentials:'include'});
         if (!response.ok) throw Error('Listings unavailable');
         const rows = await response.json();
         const available = rows.filter(row => !row.rented).map(row => ({
@@ -34,6 +34,6 @@ export function useListings(samples) {
       if (state === 'active') refresh();
     });
     return () => {controller?.abort(); subscription.remove()};
-  }, [samples]);
+  }, [samples, tab]);
   return {homes, offline};
 }

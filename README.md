@@ -32,7 +32,7 @@ Select **Carte** to explore the six sample homes. Search by city or neighborhood
 
 <img src="docs/map.png" width="280" alt="Agdal, Rabat on the Expo web map with the 3,200 DH studio selected">
 
-Set `EXPO_PUBLIC_DAR_API_URL` to the reachable HTTPS origin of the Express server for native listing discovery. Expo web defaults to the same origin. The mobile demo displays published homes alongside the six examples. Posting is available in the web app.
+Set `EXPO_PUBLIC_DAR_API_URL` to the reachable HTTPS origin of the Express server for native listing discovery. Expo web defaults to the same origin. The mobile demo displays published homes alongside the six examples. Use **Profil** to register with a confirmed password, choose a profile photo, and manage listings. Use **＋** to add photos, enter details, place a public approximate map pin and preview before posting. Owners can edit, mark a home rented or relist it. Finish publishing before switching tabs as drafts are held in memory.
 
 ## Mobile message alerts
 

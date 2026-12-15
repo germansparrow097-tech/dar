@@ -4,17 +4,7 @@ import {View, Text, Pressable} from 'react-native';
 import Field from './Field';
 import {api} from './useListings';
 
-async function request(path, data) {
-  const response = await fetch(api + '/api/' + path, {
-    credentials:'include',
-    method:data ? 'POST' : 'GET',
-    headers:data ? {'Content-Type':'application/json','X-Dar-Request':'1'} : {},
-    body:data ? JSON.stringify(data) : undefined
-  });
-  if (response.status === 401 && path === 'messages') return null;
-  if (!response.ok) throw Error(path === 'login' ? 'Vérifiez vos identifiants.' : 'Action impossible. Réessayez.');
-  return response.json();
-}
+import {request} from './request';
 
 function Action({children, onPress, disabled}) {
   return <Pressable disabled={disabled} accessibilityRole="button" onPress={onPress}
