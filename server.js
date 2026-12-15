@@ -1,3 +1,4 @@
+import { registerPush } from './push.js';
 import { registerMessages } from './messages.js';
 import { registerListings } from './listings.js';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
@@ -139,6 +140,8 @@ app.post('/api/photo', express.raw({ type: () => true, limit: '5mb' }), async (r
 
 registerListings(app, db);
 registerMessages(app, db);
+const drain = registerPush(app,db);
+setInterval(() => drain().catch(() => console.error("Notification queue unavailable")), 3000).unref();
 app.use('/leaflet', express.static(join(import.meta.dirname,'node_modules/leaflet/dist')));
 app.use(express.static(join(import.meta.dirname, 'dar')));
 app.use((err, req, res, next) => {

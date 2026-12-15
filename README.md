@@ -33,3 +33,13 @@ Select **Carte** to explore the six sample homes. Search by city or neighborhood
 <img src="docs/map.png" width="280" alt="Agdal, Rabat on the Expo web map with the 3,200 DH studio selected">
 
 Set `EXPO_PUBLIC_DAR_API_URL` to the reachable HTTPS origin of the Express server for native listing discovery. Expo web defaults to the same origin. The mobile demo displays published homes alongside the six examples. Posting is available in the web app.
+
+## Mobile message alerts
+
+In a configured native build, sign in, open Messages and tap **Activer les notifications**. The alert contains a generic message. Tapping it opens the conversation after the server checks membership. Opting out, signing out or reaching session expiry removes the device registration. Re-enable alerts after signing in again.
+
+- Set `EXPO_PUBLIC_DAR_API_URL` to the HTTPS Express origin and `EAS_PROJECT_ID` to the Expo project UUID for the build.
+- Android requires a Firebase app for `ma.dar.rentals`. Set `GOOGLE_SERVICES_JSON` to the path of its client configuration and configure FCM v1 credentials in EAS. For iOS, configure the bundle identifier and Apple push credentials in EAS. See [Expo push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/).
+- If Expo push security is enabled, set `EXPO_ACCESS_TOKEN` on the Express server only. Keep the server running with persistent SQLite storage for queued alerts and delivery receipts.
+
+Run `node --test` from the repository root for privacy and simulated push tests. To verify device delivery, background the signed-in app, send a message from another account on the same listing, and tap the alert. Remote push requires a native build.

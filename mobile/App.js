@@ -1,3 +1,4 @@
+import {useNotificationRoute} from './Push';
 import Field from './Field';
 import Messages from './Messages';
 import {useListings} from './useListings';
@@ -23,6 +24,7 @@ export default function App(){
  const [previous,setPrevious]=useState('Accueil');
  const h=listings.find(item=>item.id===selected),rent=h=>h.price.toLocaleString('fr-FR')+' DH / mois';
  function open(t,id=null){if(t==='Détails')setPrevious(tab);setTab(t);select(id);type('')}
+ useNotificationRoute(open);
  function heart(id){save(previous=>previous.includes(id)?previous.filter(x=>x!==id):[...previous,id])}
  const visible=React.useMemo(()=>listings.filter(h=>tab==='Favoris'?saved.includes(h.id):normalize(h.city+' '+h.area+' '+h.title).includes(normalize(query.trim()))&&(!budget||h.price<=Number(budget))),[query,budget,tab,saved,listings]);
  const chosen=visible.find(home=>home.id===pin)||visible[0];
@@ -45,7 +47,7 @@ export default function App(){
  {tab==='Détails'&&h?<><Button onPress={()=>open(previous)}>‹ Retour</Button><Image source={h.source || images[h.image]} style={s.photo}/><Text style={s.heading}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text><Text>{h.rooms} chambre(s) · {h.owner}</Text><Button onPress={()=>heart(h.id)}>{saved.includes(h.id)?'♥ Enregistré':'♡ Enregistrer'}</Button><Button active onPress={()=>open(h.mine?'Messages':'Conversation',h.id)}>Contacter le propriétaire</Button></>:
  tab==='Conversation'&&h?.shared?<Messages home={h} back={()=>open('Messages')}/>:
  tab==='Conversation'&&h?<><Button onPress={()=>open('Messages')}>‹ Messages</Button><Text style={s.heading}>{h.owner}</Text><Text>{h.title} · {h.city}</Text>{(threads[h.id]||[]).map((m,i)=><Text key={i} style={s.bubble}>{m}</Text>)}<Field style={s.input} placeholder="Écrire un message de test" value={draft} onChangeText={type}/><Button active onPress={()=>{if(draft.trim()){write({...threads,[h.id]:[...(threads[h.id]||[]),draft.trim()]});type('')}}}>Envoyer</Button></>:
- tab==='Messages'?<><Text style={s.heading}>Messages</Text><Messages/><Text style={s.label}>Conversations de démonstration</Text>{listings.filter(item=>threads[item.id]).map(({id,owner,title})=><Button key={id} onPress={()=>open('Conversation',Number(id))}>{owner} · {title}</Button>)}</>:
+ tab==='Messages'?<><Text style={s.heading}>Messages</Text><Messages initialThread={selected}/><Text style={s.label}>Conversations de démonstration</Text>{listings.filter(item=>threads[item.id]).map(({id,owner,title})=><Button key={id} onPress={()=>open('Conversation',Number(id))}>{owner} · {title}</Button>)}</>:
  <><Text style={s.heading}>{tab==='Accueil'?'Trouver un logement':'Logements enregistrés'}</Text>{tab==='Accueil'&&<><Field accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/><Field accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/></>}
  {visible.map(h=><View key={h.id} style={s.card}><Pressable accessibilityRole="button" onPress={()=>open('Détails',h.id)}><Image source={h.source || images[h.image]} style={s.photo}/><View style={s.info}><Text style={s.title}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text></View></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Favori" style={s.heart} onPress={()=>heart(h.id)}><Text style={s.price}>{saved.includes(h.id)?'♥':'♡'}</Text></Pressable></View>)}{!visible.length&&<Text>Aucun logement trouvé.</Text>}</>}
  </ScrollView>}<View style={s.nav}>{['Accueil','Carte','Favoris','Messages'].map(t=><Button key={t} active={t===tab} onPress={()=>open(t)}>{t}</Button>)}</View></View></SafeAreaView>

@@ -1,3 +1,4 @@
+import {PushSettings} from './Push';
 import React, {useEffect, useState} from 'react';
 import {View, Text, Pressable} from 'react-native';
 import Field from './Field';
@@ -22,9 +23,9 @@ function Action({children, onPress, disabled}) {
   </Pressable>;
 }
 
-export default function Messages({home, back}) {
+export default function Messages({home, back, initialThread=null}) {
   const [rows, setRows] = useState();
-  const [thread, setThread] = useState(null);
+  const [thread, setThread] = useState(initialThread);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [body, setBody] = useState('');
@@ -88,6 +89,7 @@ export default function Messages({home, back}) {
       <Field placeholder="Écrire un message" editable={!busy} maxLength={4000} value={body} onChangeText={setBody}/>
       <Action disabled={busy || !body.trim()} onPress={()=>submit('messages',{thread:active?.id,listing:home?.id,body})}>Envoyer</Action>
     </> : <>
+      <PushSettings request={request} Action={Action}/>
       {rows.map(row=><Action key={row.id} onPress={()=>setThread(row.id)}>{row.name} · {row.title}</Action>)}
       <Action disabled={busy} onPress={()=>submit('logout',{})}>Se déconnecter</Action>
     </>}
