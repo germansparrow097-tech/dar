@@ -1,3 +1,4 @@
+import {sqlite} from '../database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -23,9 +24,9 @@ test('push targets the recipient only, retries failures and stops on opt-out or 
     req.uid=Number(req.sessionKey);
     next();
   });
-  registerMessages(app,db);
+  registerMessages(app,sqlite(db));
   const sent=[];
-  const drain=registerPush(app,db,async (path,payload)=>{
+  const drain=registerPush(app,sqlite(db),async (path,payload)=>{
     if (path==='getReceipts') return {ticket:{status:'error',details:{error:'DeviceNotRegistered'}}};
     sent.push(payload[0]);
     if (sent.length===1) throw Error('temporary failure');

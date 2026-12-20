@@ -7,11 +7,14 @@ export const api = process.env.EXPO_PUBLIC_DAR_API_URL?.replace(/\/$/, '') ??
 export function useListings(samples, tab) {
   const [homes, setHomes] = useState(samples);
   const [offline, setOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [rev,setRev]=useState(0);
   useEffect(() => {
     if (api === null) return;
     let controller;
     async function refresh() {
       controller?.abort();
+      setRefreshing(true);
       controller = new AbortController();
       const {signal} = controller;
       try {
@@ -27,6 +30,8 @@ export function useListings(samples, tab) {
         }
       } catch {
         if (!signal.aborted) setOffline(true);
+      } finally {
+        if (!signal.aborted) setRefreshing(false);
       }
     }
     refresh();
@@ -34,6 +39,6 @@ export function useListings(samples, tab) {
       if (state === 'active') refresh();
     });
     return () => {controller?.abort(); subscription.remove()};
-  }, [samples, tab]);
-  return {homes, offline};
+  }, [samples, tab, rev]);
+  return {homes, offline, refreshing, refresh:()=>setRev(n=>n+1)};
 }

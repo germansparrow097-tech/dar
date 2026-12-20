@@ -1,57 +1,194 @@
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {
+  ActivityIndicator,ImageBackground,BackHandler,FlatList,Keyboard,KeyboardAvoidingView,Platform,
+  ScrollView,StatusBar,StyleSheet,Text,useWindowDimensions,View
+} from 'react-native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import Owner from './Owner';
 import {useNotificationRoute} from './Push';
-import Field from './Field';
 import Messages from './Messages';
-import {api,useListings} from './useListings';
+import {useListings} from './useListings';
 import RentalMap from './RentalMap';
-import React,{useState} from 'react';
-import {SafeAreaView,StatusBar,View,ScrollView,Text,Pressable,Image,StyleSheet} from 'react-native';
+import {useFavorites} from './useFavorites';
+import {centers,samples} from './samples';
+import {Details,Empty,HomeCard,MapCard} from './Homes';
+import {Search,initial,filterHomes} from './Search';
+import {Button,Icon,Tap,MotionProvider,Reveal,Logo,useBrandFonts,ink,line,muted,paper,rust} from './UI';
 
-const images=[require('./photos/salon.jpg'),require('./photos/studio.jpg'),require('./photos/tile-0.jpg')];
-const samples=[
- ['Appartement lumineux','Casablanca','Gauthier',4500,2,'Yasmine',0,33.589,-7.632],
- ['Studio avec terrasse','Rabat','Agdal',3200,1,'Mehdi',1,33.995,-6.851],
- ['Maison avec patio','Marrakech','Guéliz',6400,3,'Salma',2,31.634,-8.011],
- ['Studio ensoleillé','Tanger','Malabata',3700,1,'Amine',1,35.779,-5.773],
- ['Appartement familial','Fès','Agdal',4100,3,'Nora',0,34.038,-5.004],
- ['Maison du quartier','Agadir','Talborjt',5300,2,'Idriss',2,30.425,-9.593]
-].map(([title,city,area,price,rooms,owner,image,latitude,longitude],id)=>({coordinate:{latitude,longitude},id,title,city,area,price,rooms,owner,image}));
-const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function Button({children,label,onPress,active=false}){return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.button,active&&s.on]}><Text style={{color:active?'white':'#392e24',fontWeight:'600'}}>{children}</Text></Pressable>}
-export default function App(){
- const [tab,setTab]=useState('Accueil'),[query,search]=useState(''),[budget,limit]=useState(''),[selected,select]=useState(null),[saved,save]=useState([1]),[threads,write]=useState({0:['Bonjour, samedi matin est disponible pour une visite.']}),[draft,type]=useState('');
- const {homes:listings,offline}=useListings(samples,tab);
- const [pin,setPin]=useState(null);
- const [previous,setPrevious]=useState('Accueil');
- const h=listings.find(item=>item.id===selected),rent=h=>h.price.toLocaleString('fr-FR')+' DH / mois';
- function open(t,id=null){if(t==='Détails')setPrevious(tab);setTab(t);select(id);type('')}
- useNotificationRoute(open);
- function heart(id){save(previous=>previous.includes(id)?previous.filter(x=>x!==id):[...previous,id])}
- const visible=React.useMemo(()=>listings.filter(h=>tab==='Favoris'?saved.includes(h.id):normalize(h.city+' '+h.area+' '+h.title).includes(normalize(query.trim()))&&(!budget||h.price<=Number(budget))),[query,budget,tab,saved,listings]);
- const chosen=visible.find(home=>home.id===pin)||visible[0];
- return <SafeAreaView style={s.screen}><StatusBar barStyle="dark-content"/><View style={s.page}><View style={s.header}><Text style={s.logo}>dar<Text style={s.accent}>.</Text></Text><Text style={s.label}>{offline?'Actualisation impossible':'Démo · annonces et exemples'}</Text></View>
- {tab==='Carte'?<View style={[s.body,{flex:1}]}>
-   <Field accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/>
-   <Field accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/>
-   {chosen ? <>
-     <RentalMap key={visible.map(home=>home.id).join('-')} homes={visible} onSelect={setPin}/>
-     <Pressable accessibilityRole="button" style={[s.card,{flexDirection:'row',alignItems:'center'}]} onPress={()=>open('Détails',chosen.id)}>
-       <Image source={chosen.source || images[chosen.image]} style={{width:90,height:105}}/>
-       <View style={[s.info,{flex:1}]}>
-         <Text style={{fontWeight:'bold'}}>{chosen.title} ›</Text>
-         <Text>{chosen.area}, {chosen.city}</Text>
-         <Text style={s.price}>{rent(chosen)}</Text>
-       </View>
-     </Pressable>
-   </>:<Text>Aucun logement trouvé.</Text>}
- </View>:<ScrollView key={tab+selected} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
- {tab==='Profil'||tab==='Publier'?<Owner publish={tab==='Publier'} open={open} centers={samples}/>:
- tab==='Détails'&&h?<><Button onPress={()=>open(previous)}>‹ Retour</Button><ScrollView horizontal>{(h.pics||[null]).map((pic,i)=><Image key={i} source={pic?{uri:api+pic}:images[h.image]} style={[s.photo,{width:340,marginRight:8,borderRadius:16}]}/>)}</ScrollView><Text style={s.heading}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text><Text>{h.rooms} chambre(s) · {h.owner}</Text>{!!h.desc&&<Text>{h.desc}</Text>}<Button onPress={()=>heart(h.id)}>{saved.includes(h.id)?'♥ Enregistré':'♡ Enregistrer'}</Button><Button active onPress={()=>open(h.mine?'Profil':'Conversation',h.id)}>{h.mine?'Mes annonces':'Contacter le propriétaire'}</Button></>:
- tab==='Conversation'&&h?.shared?<Messages home={h} back={()=>open('Messages')}/>:
- tab==='Conversation'&&h?<><Button onPress={()=>open('Messages')}>‹ Messages</Button><Text style={s.heading}>{h.owner}</Text><Text>{h.title} · {h.city}</Text>{(threads[h.id]||[]).map((m,i)=><Text key={i} style={s.bubble}>{m}</Text>)}<Field style={s.input} placeholder="Écrire un message de test" value={draft} onChangeText={type}/><Button active onPress={()=>{if(draft.trim()){write({...threads,[h.id]:[...(threads[h.id]||[]),draft.trim()]});type('')}}}>Envoyer</Button></>:
- tab==='Messages'?<><Text style={s.heading}>Messages</Text><Messages initialThread={selected}/><Text style={s.label}>Conversations de démonstration</Text>{listings.filter(item=>threads[item.id]).map(({id,owner,title})=><Button key={id} onPress={()=>open('Conversation',Number(id))}>{owner} · {title}</Button>)}</>:
- <><Text style={s.heading}>{tab==='Accueil'?'Trouver un logement':'Logements enregistrés'}</Text>{tab==='Accueil'&&<><Field accessibilityLabel="Ville ou quartier" style={s.input} placeholder="Ville ou quartier" value={query} onChangeText={search}/><Field accessibilityLabel="Budget maximum" style={s.input} placeholder="Budget maximum (DH / mois)" keyboardType="numeric" value={budget} onChangeText={v=>limit(v.replace(/[^0-9]/g,''))}/></>}
- {visible.map(h=><View key={h.id} style={s.card}><Pressable accessibilityRole="button" onPress={()=>open('Détails',h.id)}><Image source={h.source || images[h.image]} style={s.photo}/><View style={s.info}><Text style={s.title}>{h.title}</Text><Text>{h.area}, {h.city}</Text><Text style={s.price}>{rent(h)}</Text></View></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Favori" style={s.heart} onPress={()=>heart(h.id)}><Text style={s.price}>{saved.includes(h.id)?'♥':'♡'}</Text></Pressable></View>)}{!visible.length&&<Text>Aucun logement trouvé.</Text>}</>}
- </ScrollView>}<View style={s.nav}>{['Accueil','Carte','Publier','Messages','Profil'].map(t=><Button label={t} key={t} active={t===tab||t==='Publier'} onPress={()=>open(t)}>{t==='Publier'?'＋':t}</Button>)}</View></View></SafeAreaView>
+const tabs=[['Accueil','home'],['Carte','location'],['Publier','add'],['Messages','chatbubble'],['Profil','person']];
+function Nav({active,open,wide}){
+  return <View style={wide?s.menu:s.nav}>
+    {tabs.map(([tab,icon])=>{
+      const selected=active===tab,plus=tab==='Publier';
+      const color=plus?'white':selected?rust:muted;
+      return <Tap key={tab} accessibilityLabel={tab} accessibilityState={{selected}} onPress={()=>open(tab)}
+        style={[wide?s.link:plus?s.plus:s.tab,plus&&wide&&s.publish,selected&&!plus&&wide&&s.active]}>
+        <Icon name={plus||selected?icon:icon+'-outline'} color={color} size={wide?20:plus?30:23}/>
+        {(wide||!plus)&&<Text numberOfLines={1} maxFontSizeMultiplier={1.3}
+          style={{fontFamily:selected||wide?'DMBold':'DM',fontSize:wide?15:12,color}}>{tab}</Text>}
+      </Tap>;
+    })}
+  </View>;
 }
-const s=StyleSheet.create({screen:{flex:1,backgroundColor:'#fbf6ef',paddingTop:StatusBar.currentHeight||0},page:{flex:1,width:'100%',maxWidth:412,alignSelf:'center'},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,paddingTop:12},logo:{fontFamily:'serif',fontWeight:'bold',fontSize:48,color:'#27221d'},accent:{color:'#a84628'},label:{color:'#716456',fontSize:12},body:{padding:16,gap:12},heading:{fontSize:28,fontWeight:'700',color:'#26211d'},input:{backgroundColor:'#fffaf5',padding:12,borderWidth:1,borderColor:'#ded4c8',borderRadius:14},card:{backgroundColor:'#fffaf3',borderRadius:16,borderWidth:1,borderColor:'#e4d9cb',overflow:'hidden'},photo:{width:'100%',height:200},info:{padding:12,gap:4},title:{fontSize:21,fontWeight:'bold'},price:{color:'#a63e21',fontSize:18,fontWeight:'bold'},heart:{position:'absolute',right:10,top:10,backgroundColor:'#fffaf4',padding:9,borderRadius:24},button:{backgroundColor:'#eee7dc',paddingVertical:12,paddingHorizontal:5,borderRadius:15,alignItems:'center'},on:{backgroundColor:'#a64728'},nav:{flexDirection:'row',justifyContent:'space-evenly',padding:5,borderTopWidth:1,borderColor:'#ddd2c5'},bubble:{backgroundColor:'#e7e7d7',padding:12,borderRadius:14}})
+
+function Dar(){
+  const {width}=useWindowDimensions();
+  const fontsReady=useBrandFonts();
+  const [route,navigate]=useState({tab:'Accueil',id:null});
+  const {tab,id}=route;
+  const [filters,filter]=useState(initial);
+  const [pin,setPin]=useState(null);
+  const [demoThreads,write]=useState(samples.length?{0:['Bonjour, samedi matin est disponible pour une visite.']}:{});
+  const favorites=useFavorites();
+  const [examples,showExamples]=useState(samples.length>0);
+  const {homes,offline,refresh,refreshing}=useListings(examples?centers:samples,tab);
+  const firstRun=!examples&&!homes.length&&!offline;
+  const home=homes.find(h=>h.id===id);
+  const feed=useRef(null),editor=useRef(null);
+  // Keep the virtualized list mounted while its detail view is open.
+  const detail=tab==='Détails';
+  const underlay=detail&&['Accueil','Favoris'].includes(route.from?.tab);
+  const saved=(underlay?route.from.tab:tab)==='Favoris';
+  const cards=tab==='Accueil'||saved||underlay;
+  const inbox=tab==='Messages'||tab==='Conversation';
+  const map=tab==='Carte';
+  const wide=width>=900;
+  const columns=width>=1080?3:width>=680?2:1;
+  const previous=route.from||{tab:'Accueil',id:null};
+  const active=tab==='Détails'?previous.tab:inbox?'Messages':tab;
+  const open=useCallback((tab,id=null)=>{
+    Keyboard.dismiss();
+    navigate(prev=>({tab,id,from:tab==='Détails'||tab==='Conversation'?prev:undefined}));
+  },[]);
+  useNotificationRoute(open);
+  function back(){
+    if(route.from) navigate(route.from);
+    else if(saved) open('Profil');
+    else open('Accueil');
+  }
+  useEffect(()=>{
+    const sub=BackHandler.addEventListener('hardwareBackPress',()=>{
+      if(tab==='Accueil') return false;
+      back();
+      return true;
+    });
+    return ()=>sub.remove();
+  },[route]);
+  const visible=useMemo(()=>saved?homes.filter(h=>favorites.saved.includes(h.id)):filterHomes(homes,filters),
+    [homes,filters,saved,favorites.saved]);
+  const chosen=visible.find(h=>h.id===pin)||visible[0];
+  function change(value){
+    filter(value);
+    setPin(null);
+    feed.current?.scrollToOffset({offset:0,animated:false});
+  }
+  function showMap(){
+    if(!filterHomes([home],filters).length) change(initial);
+    setPin(home.id);
+    open('Carte');
+  }
+  function navTo(t){
+    if(cards&&t===tab) feed.current?.scrollToOffset({offset:0,animated:true});
+    else if(tab!==t||id!==null) open(t);
+  }
+  const search=<Search value={filters} homes={homes} change={change} wide={wide} compact={width<415}/>;
+  const scrollTop=()=>requestAnimationFrame(()=>editor.current?.scrollTo({y:0,animated:false}));
+  const owner=tab==='Profil'||tab==='Publier';
+  const padded={paddingHorizontal:wide?28:16};
+  const menu=<Nav {...{wide,active}} open={navTo}/>;
+  if(!fontsReady) return <ActivityIndicator color={rust} style={{flex:1}}/>;
+  return <SafeAreaView style={s.screen}>
+    <StatusBar barStyle="dark-content"/>
+    {(wide||tab!=='Détails')&&<View style={[s.header,padded]}>
+      <Tap accessibilityLabel="Dar · Accueil" onPress={()=>navTo('Accueil')}><Logo/></Tap>
+      {wide&&menu}
+      <Tap accessibilityLabel="Logements enregistrés" onPress={()=>open('Favoris')} style={s.bookmarks}>
+        <Icon name={saved?'heart':'heart-outline'} size={24} color={saved?rust:ink}/>
+        {favorites.saved.length>0&&<View style={s.count}><Text style={{fontFamily:'DMBold',color:'white',fontSize:11}}>{favorites.saved.length}</Text></View>}
+      </Tap>
+    </View>}
+    {(offline||!!favorites.error)&&<Tap style={s.warning} onPress={()=>{favorites.reload();refresh()}}>
+      <Text style={{color:rust,fontFamily:'DM'}}>{offline?'Hors connexion · Réessayer':favorites.error}</Text>
+    </Tap>}
+    <Reveal key={underlay?route.from.tab+':'+route.from.id:tab+':'+id} style={[s.page,!cards&&!map&&{maxWidth:600}]}>
+      {(cards&&!saved||map)&&firstRun?
+        refreshing?<ActivityIndicator color={rust} style={{flex:1}}/>:
+        <ScrollView contentContainerStyle={[s.welcome,padded]}>
+          <ImageBackground source={require('./photos/tile-0.jpg')} resizeMode="cover" style={s.patio}>
+            <View style={s.shade}>
+              <Text style={s.greeting}>Bienvenue{String.fromCharCode(10)}chez vous.</Text>
+              <Text style={s.invite}>Aucun logement en ligne pour le moment. Publiez la première annonce ou explorez les exemples.</Text>
+              <Button primary onPress={()=>open('Publier')}>Publier une annonce</Button>
+              <Button onPress={()=>{showExamples(true);write({0:['Bonjour, samedi matin est disponible pour une visite.']})}}>Explorer les exemples</Button>
+            </View>
+          </ImageBackground>
+        </ScrollView>:cards?<FlatList ref={feed} key={columns} data={visible} keyExtractor={item=>String(item.id)}
+        showsVerticalScrollIndicator={false} numColumns={columns} initialNumToRender={6} windowSize={7}
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        refreshing={refreshing} onRefresh={()=>{refresh();favorites.reload()}}
+        aria-hidden={!!underlay} importantForAccessibility={underlay?'no-hide-descendants':'auto'}
+        style={underlay?{opacity:0}:undefined} pointerEvents={underlay?'none':'auto'}
+
+        contentContainerStyle={[padded,{paddingBottom:12}]}
+        ListHeaderComponent={<View style={{gap:15,marginBottom:18,paddingTop:9}}>
+          <Text style={[s.title,{fontSize:wide?38:width<370?26:30}]}>{saved?'Logements enregistrés':'Trouver un logement'}</Text>
+          {!saved&&search}
+        </View>}
+        renderItem={({item,index})=><View style={{width:(100/columns)+'%',paddingLeft:(index%columns)*18/columns,
+          paddingRight:(columns-1-index%columns)*18/columns,marginBottom:17}}>
+          <HomeCard home={item} favorites={favorites} onOpen={()=>open('Détails',item.id)}/>
+        </View>}
+        ListEmptyComponent={refreshing||saved&&!favorites.ready?<ActivityIndicator color={rust}/>:<Empty saved={saved} onReset={()=>{change(initial);open('Accueil')}}/>}
+      />:map?<View style={[s.map,padded]}>
+        {search}
+        {chosen?<>
+          <View style={s.mapFrame}>
+            <RentalMap homes={visible} selected={chosen.id} onSelect={setPin}/>
+          </View>
+          <MapCard home={chosen} onOpen={()=>open('Détails',chosen.id)}/>
+        </>:<Empty onReset={()=>change(initial)}/>}
+      </View>:owner?<KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
+        <ScrollView ref={editor} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
+          <Owner publish={tab==='Publier'} open={open} centers={centers} onAuth={favorites.auth}
+            registerInitially={id==='register'} published={id==='published'} scrollTop={scrollTop}/>
+        </ScrollView>
+      </KeyboardAvoidingView>:inbox?<Messages home={tab==='Conversation'?home:undefined} initialThread={tab==='Messages'?id:null}
+        back={()=>open('Messages')} open={open} homes={homes} userId={favorites.userId} onAuth={favorites.auth}
+        demoThreads={demoThreads} onDemoSend={(id,body)=>write(prev=>({...prev,[id]:[...(prev[id]||[]),body]}))}/>
+      :home?<Details {...{home,back,open,favorites,showMap}}/>:<Empty onReset={()=>open('Accueil')}/>}
+      {underlay&&<View style={[StyleSheet.absoluteFill,{backgroundColor:paper}]}>
+        <Reveal style={[s.page,{maxWidth:600}]}>
+          {home?<Details {...{home,back,open,favorites,showMap}}/>:<Empty onReset={()=>open('Accueil')}/>}
+        </Reveal>
+      </View>}
+    </Reveal>
+    {!wide&&menu}
+  </SafeAreaView>;
+}
+export default function App(){
+  return <SafeAreaProvider><MotionProvider><Dar/></MotionProvider></SafeAreaProvider>;
+}
+const s=StyleSheet.create({
+  welcome:{flexGrow:1,width:'100%',maxWidth:720,alignSelf:'center',paddingBottom:18},
+  patio:{flex:1,minHeight:480,borderRadius:26,overflow:'hidden',justifyContent:'flex-end'},
+  shade:{padding:20,gap:12,backgroundColor:'rgba(31,21,11,.64)',borderTopLeftRadius:24,borderTopRightRadius:24},
+  greeting:{fontFamily:'Display',fontSize:42,lineHeight:44,color:'#fffaf5',letterSpacing:-1.7},
+  invite:{fontFamily:'DM',fontSize:16,lineHeight:23,color:'white',marginBottom:6},
+  screen:{flex:1,backgroundColor:paper},
+  page:{flex:1,width:'100%',alignSelf:'center',maxWidth:1280},
+  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:8,width:'100%',maxWidth:1280,alignSelf:'center'},
+  title:{fontFamily:'DMHeavy',letterSpacing:-1.1,color:ink},
+  bookmarks:{height:44,width:44,backgroundColor:'#fffdfa',borderRadius:25,borderWidth:1,borderColor:line,alignItems:'center',justifyContent:'center'},
+  count:{backgroundColor:rust,position:'absolute',top:-4,right:-3,borderRadius:12,minWidth:19,height:19,alignItems:'center',justifyContent:'center'},
+  body:{padding:18,gap:14,paddingBottom:36},
+  map:{flex:1,gap:12,paddingTop:8,paddingBottom:10},
+  mapFrame:{flex:1,minHeight:140,borderRadius:18,overflow:'hidden',backgroundColor:'#f0e9da'},
+  warning:{backgroundColor:'#f7e4da',padding:8,alignItems:'center'},
+  nav:{backgroundColor:'#fffaf5',flexDirection:'row',alignItems:'center',paddingVertical:8,borderTopWidth:1,borderColor:line},
+  tab:{flex:1,gap:3,minHeight:47,justifyContent:'center',alignItems:'center'},
+  plus:{justifyContent:"center",alignItems:"center",width:52,height:52,borderRadius:26,backgroundColor:rust,boxShadow:'0px 4px 9px rgba(160,61,29,.2)'},
+  menu:{flexDirection:'row',alignItems:'center',gap:5},
+  link:{flexDirection:'row',gap:7,paddingHorizontal:16,paddingVertical:12,borderRadius:26,alignItems:'center'},
+  publish:{backgroundColor:rust},
+  active:{backgroundColor:'#f5e9df'}
+});

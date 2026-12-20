@@ -1,0 +1,9 @@
+**
+!package*.json
+!*.js
+!postgres.sql
+!mobile/*.js
+!mobile/app.json
+!mobile/package*.json
+!mobile/photos/*.jpg
+!mobile/assets/*.png

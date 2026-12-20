@@ -13,7 +13,7 @@ async function expoRequest(path, body) {
 }
 
 export function registerPush(app, db, send = expoRequest) {
-  db.exec(`
+  if (!db.postgres) db.exec(`
     CREATE TABLE IF NOT EXISTS push_devices (
       session TEXT PRIMARY KEY REFERENCES sessions(token) ON DELETE CASCADE,
       token TEXT UNIQUE NOT NULL
@@ -33,39 +33,39 @@ export function registerPush(app, db, send = expoRequest) {
       WHERE c.id=NEW.conversation AND s.expires>unixepoch();
     END;
   `);
-  const remove = db.prepare('DELETE FROM push_devices WHERE session=?');
   app.use('/api/push', (req,res,next) => {
     if (!req.uid) return res.status(401).json({error:'Connexion requise.'});
     next();
   });
-  app.get('/api/push', (req,res) => {
-    res.json({enabled:!!db.prepare('SELECT 1 FROM push_devices WHERE session=?').get(req.sessionKey)});
+  app.get('/api/push', async (req,res) => {
+    res.json({enabled:!!await db.get('SELECT 1 FROM push_devices WHERE session=?',req.sessionKey)});
   });
-  app.post('/api/push', express.json({limit:'1kb'}), (req,res) => {
+  app.post('/api/push', express.json({limit:'1kb'}), async (req,res) => {
     const token = req.body?.token;
-    if (token === null) remove.run(req.sessionKey);
+    if (token === null) await db.run('DELETE FROM push_devices WHERE session=?',req.sessionKey);
     else {
       if (typeof token !== 'string' || !/^(Expo|Exponent)PushToken\[[a-zA-Z0-9_-]{8,200}\]$/.test(token)) {
         return res.status(400).json({error:'Jeton invalide.'});
       }
       // Reassigning the phone cancels any queued alerts from its previous session.
-      db.prepare('INSERT OR REPLACE INTO push_devices(session,token) VALUES(?,?)').run(req.sessionKey,token);
+      await db.transaction(async tx => {
+        await tx.run('DELETE FROM push_devices WHERE session=? OR token=?',req.sessionKey,token);
+        await tx.run('INSERT INTO push_devices(session,token) VALUES(?,?)',req.sessionKey,token);
+      });
     }
     res.json({enabled:token !== null});
   });
 
-  const claim = db.prepare(`UPDATE push_jobs SET due=unixepoch()+60,attempts=attempts+1
-    WHERE id=(SELECT id FROM push_jobs WHERE due<=unixepoch() ORDER BY due,id LIMIT 1)
-    RETURNING *`);
-  const finish = db.prepare('DELETE FROM push_jobs WHERE id=?');
-  const reschedule = db.prepare('UPDATE push_jobs SET due=unixepoch()+? WHERE id=?');
+  const claim = `UPDATE push_jobs SET due=unixepoch()+60,attempts=attempts+1
+    WHERE id=(SELECT id FROM push_jobs WHERE due<=unixepoch() ORDER BY due,id LIMIT 1 ${db.postgres?'FOR UPDATE SKIP LOCKED':''})
+    RETURNING *`;
+  const finish = id => db.run('DELETE FROM push_jobs WHERE id=?',id);
 
   async function deliver(job) {
-    const device = db.prepare(`SELECT d.token,m.conversation FROM push_devices d
+    const device = await db.get(`SELECT d.token,m.conversation FROM push_devices d
       JOIN sessions s ON s.token=d.session JOIN messages m ON m.id=?
-      WHERE d.session=? AND s.expires>unixepoch() AND m.sent>unixepoch()-86400`)
-      .get(job.message,job.session);
-    if (!device) return finish.run(job.id);
+      WHERE d.session=? AND s.expires>unixepoch() AND m.sent>unixepoch()-86400`,job.message,job.session);
+    if (!device) return finish(job.id);
     let result;
     try {
       if (job.ticket) {
@@ -83,21 +83,20 @@ export function registerPush(app, db, send = expoRequest) {
       result = null;
     }
     if (result?.details?.error === 'DeviceNotRegistered') {
-      db.prepare('DELETE FROM push_devices WHERE session=? AND token=?').run(job.session,device.token);
+      await db.run('DELETE FROM push_devices WHERE session=? AND token=?',job.session,device.token);
       return;
     }
     if (result?.status === 'ok') {
-      if (job.ticket) return finish.run(job.id);
+      if (job.ticket) return finish(job.id);
       if (result.id) {
-        db.prepare('UPDATE push_jobs SET ticket=?,attempts=0,due=unixepoch()+900 WHERE id=?')
-          .run(result.id,job.id);
+        await db.run('UPDATE push_jobs SET ticket=?,attempts=0,due=unixepoch()+900 WHERE id=?',result.id,job.id);
         return;
       }
     }
     if (job.attempts >= 5) {
       console.warn('Dar notification failed after retries');
-      finish.run(job.id);
-    } else reschedule.run(30 * 2 ** job.attempts, job.id);
+      await finish(job.id);
+    } else await db.run('UPDATE push_jobs SET due=unixepoch()+? WHERE id=?',30 * 2 ** job.attempts, job.id);
   }
 
   let running = false;
@@ -105,9 +104,9 @@ export function registerPush(app, db, send = expoRequest) {
     if (running) return;
     running = true;
     try {
-      db.prepare('DELETE FROM sessions WHERE expires<=unixepoch()').run();
+      await db.run('DELETE FROM sessions WHERE expires<=unixepoch()');
       for (let i=0;i<50;i++) {
-        const job = claim.get();
+        const job = await db.get(claim);
         if (!job) break;
         await deliver(job);
       }

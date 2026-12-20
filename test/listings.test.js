@@ -1,3 +1,4 @@
+import {sqlite} from '../database.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -11,7 +12,7 @@ test('only the owner can edit, rent and relist a home and view rented photos', a
   db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY, first TEXT); INSERT INTO users VALUES(1,'Owner'),(2,'Renter')");
   const app = express();
   app.use((req,res,next) => {req.uid = Number(req.get('Test-User')); next()});
-  registerListings(app,db);
+  registerListings(app,sqlite(db));
   const server = app.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(() => server.close());

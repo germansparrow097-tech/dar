@@ -1,3 +1,4 @@
+import {sqlite} from '../database.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -17,7 +18,7 @@ test('each renter has a private thread with the owner of the same home', async t
   const app = express();
   // Isolate the route's authorization logic from the session middleware.
   app.use((req,res,next) => {req.uid = Number(req.get('Test-User')); next()});
-  registerMessages(app,db);
+  registerMessages(app,sqlite(db));
   const server = app.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(() => server.close());

@@ -2,7 +2,7 @@
 
 # Dar
 
-Dar is a Moroccan rental marketplace in development. The [React Native and Expo demo](mobile) includes six fictional homes. Search by city or neighborhood, set a monthly budget in dirhams, save a listing, and try a local conversation.
+Dar is a Moroccan rental marketplace in development. The [React Native and Expo demo](mobile) includes six fictional homes. Search by city or neighborhood, filter by rent, property type or bedrooms, and switch between the map and the feed without losing filters.
 
 ## Expo demo
 
@@ -10,11 +10,19 @@ Dar is a Moroccan rental marketplace in development. The [React Native and Expo 
 | --- | --- |
 | <img src="docs/explore.png" width="300" alt="Rental feed with city and monthly budget filters"> | <img src="docs/listing.png" width="300" alt="Apartment in Gauthier with rent and contact button"> |
 
-These screenshots come from the Expo web build. Sample conversations and favorites reset when you reload. Signed-in renters and owners can exchange private messages about published homes. The inbox checks for replies every three seconds while open.
+These screenshots come from the Expo web build. Example conversations reset on reload. Guest favorites are saved on this device. Signed-in favorites sync to the server. Signed-in renters and owners can exchange private messages about published homes. The inbox checks for replies every three seconds while open.
+
+## Production web release
+
+The Docker build exports the Expo app and serves it at the root alongside the Express API on the same HTTPS origin. The container requires a database. See [storage setup](DATABASE.md) and use `/api/health` for readiness. Keep all credentials in the server environment. On an empty production database, visitors can publish the first listing or explicitly explore fictional examples.
+
+For local development, run `npm ci` in both the repository root and `mobile`. Start the server from the root. To serve the Expo build from the same origin, run `npx expo export --platform web --output-dir ../dar/assets/pixel8` inside `mobile` and visit `/assets/pixel8/index.html`. The local root path still opens the earlier bilingual prototype.
+
+Additional example photos are from Unsplash. Each numeric image filename in `mobile/photos` corresponds to `https://images.unsplash.com/photo-<filename without .jpg>`. They illustrate fictional homes only.
 
 ## Web prototype
 
-The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map uses Leaflet and OpenStreetMap. Signed-in owners can place a pin, publish a listing with photos, edit it and mark it rented. The Node.js and Express server stores accounts, photos, listings and private messages in SQLite. The [Supabase migration](supabase/migrations) is included for future deployment.
+The [web prototype](dar) explores French and Arabic layouts, map previews and owner publishing. The map uses Leaflet and OpenStreetMap. Signed-in owners can place a pin, publish a listing with photos, edit it and mark it rented. The Node.js and Express server stores accounts, photos, listings and private messages in SQLite. The Express API also supports [PostgreSQL and Supabase](DATABASE.md). The old Supabase Auth prototype schema is independent.
 
 | Welcome | Arabic search | Owner preview |
 | --- | --- | --- |
