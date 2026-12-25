@@ -2,7 +2,7 @@
 
 ## Current mobile backend
 
-Expo now uses Dar Mobile on Supabase. The deployed dar Edge Function authenticates private operations using Supabase Auth. See supabase/functions/dar for its source and fresh project schema. Deploy with gateway JWT verification disabled because public browsing is anonymous and the function validates user tokens internally. Private Storage serves signed photos. Realtime refreshes participant inboxes with a one-minute polling fallback. Configure SMTP and confirmation redirect URLs before public signups. Native push delivery is not ported. The Express instructions below apply to the older prototype.
+Expo now uses Dar Mobile on Supabase. The deployed dar Edge Function authenticates private operations using Supabase Auth. See supabase/functions/dar for its source and fresh project schema. Deploy with gateway JWT verification disabled because public browsing is anonymous and the function validates user tokens internally. Private Storage serves signed photos. Realtime refreshes participant inboxes with a one-minute polling fallback. Configure SMTP and confirmation redirect URLs before public signups. The Edge Function sends best-effort Expo alerts. Configure EAS credentials and EAS_PROJECT_ID first. Paste supabase/confirmation.html into the Auth confirmation template for in-app codes. The Express instructions below apply to the older prototype.
 
 # Dar
 

@@ -51,6 +51,7 @@ function Input({data, update, name, label, hint, ...props}) {
 }
 
 function Account({registerInitially,publish,busy,run,error,clear,scrollTop,signIn}) {
+  const [pending,confirm]=useState(false);
   const [register,toggle] = useState(registerInitially);
   const [data,set] = useState({});
   const field = {data,update:(name,value)=>set(prev=>({...prev,[name]:value})),editable:!busy};
@@ -62,9 +63,24 @@ function Account({registerInitially,publish,busy,run,error,clear,scrollTop,signI
       if (!data.email?.trim() || !data.password) throw Error('Saisissez votre adresse e-mail et votre mot de passe.');
       if (register && !(data.first?.trim() && data.last?.trim() && data.phone?.trim())) throw Error('Complétez votre nom et votre téléphone.');
       const user = await request(register?'register':'login',data);
+      if(user.pending){
+        set({email:data.email.trim(),code:''});
+        confirm(true);
+        scrollTop();
+        return;
+      }
       await signIn(user);
     });
   }
+  if(pending)return <>
+    <Text style={s.heading}>Confirmez votre e-mail</Text>
+    <Text style={s.body}>Consultez {data.email}. Entrez le code reçu ou utilisez le lien de confirmation puis connectez-vous.</Text>
+    <Input {...field} name="code" label="Code de confirmation" keyboardType="numeric" autoComplete="one-time-code"/>
+    <Notice error={error}/>
+    <Button primary disabled={busy||!data.code.trim()} onPress={()=>run(async()=>signIn(await request('confirm',data)))}>Confirmer</Button>
+    <Button disabled={busy} onPress={()=>run(()=>request('resend',data))}>Renvoyer l’e-mail</Button>
+    <Button disabled={busy} onPress={()=>{clear();confirm(false);toggle(false);set({email:data.email})}}>Se connecter</Button>
+  </>;
   return <>
     <View style={{gap:4}}>
       <Text accessibilityRole="header" style={s.heading}>{register?'Créer un compte':'Se connecter'}</Text>

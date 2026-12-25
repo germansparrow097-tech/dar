@@ -18,6 +18,13 @@ export function client(){
 }
 export async function request(path,data,signal){
   const {auth}=await client();
+  if(path==='confirm'||path==='resend'){
+    const {error}=path==='confirm'
+      ? await auth.verifyOtp({email:data.email,token:data.code.trim(),type:'email'})
+      : await auth.resend({email:data.email,type:'signup'});
+    if(error)throw Error(error.message);
+    return path==='confirm'?request('me'):{};
+  }
   if(path==='login'||path==='register'){
     const {email,password,first,last,phone,confirm}=data;
     if(path==='register'&&(password!==confirm||!/^\+?[0-9]{8,15}$/.test(phone.replace(/[ ()-]/g,''))))
@@ -25,7 +32,7 @@ export async function request(path,data,signal){
     const result=path==='login'?await auth.signInWithPassword({email:email.trim(),password}):
       await auth.signUp({email:email.trim(),password,options:{data:{first,last,phone}}});
     if(result.error)throw Error(result.error.message);
-    if(!result.data.session)throw Error('Consultez votre e-mail pour confirmer votre compte, puis connectez-vous.');
+    if(!result.data.session)return {pending:true};
     return request('me');
   }
   if(path==='logout'){

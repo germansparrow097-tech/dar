@@ -12,6 +12,23 @@ async function photo(path:string,bytes:Uint8Array,upsert=false){
  read(await files.upload(path,bytes,{contentType:'image/jpeg',upsert}))
  return path
 }
+async function notify(thread:number,sender:string){
+ const chat=read(await db.from('chats').select('owner,renter').eq('id',thread).single())
+ const recipient=sender===chat.owner?chat.renter:chat.owner
+ const devices=read(await db.from('push_devices').select('token').eq('uid',recipient))
+ const access=Deno.env.get('EXPO_ACCESS_TOKEN')
+ await Promise.all(devices.map(async ({token}:any)=>{
+   const response=await fetch('https://exp.host/--/api/v2/push/send',{
+    method:'POST',signal:AbortSignal.timeout(8000),
+    headers:{'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},
+    body:JSON.stringify([{to:token,title:'Dar',body:'Vous avez un nouveau message.',sound:'default',channelId:'messages',data:{thread},ttl:3600}])
+   })
+   const ticket=(await response.json()).data?.[0]
+   if(ticket?.details?.error==='DeviceNotRegistered'){
+     await db.from('push_devices').delete().eq('uid',recipient).eq('token',token)
+   }else if(ticket?.status!=='ok')console.warn('Push rejected')
+ }))
+}
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers})
  try{
@@ -46,6 +63,21 @@ Deno.serve(async req=>{
    return reply({avatar:read(await files.createSignedUrl(avatar,7200)).signedUrl})
  }
  const d=post?await req.json():{}
+ if(route==='push'){
+   // Only decode the session identifier after auth.getUser verified the bearer.
+   const payload=token!.split('.')[1].replaceAll('-','+').replaceAll('_','/')
+   const session_id=JSON.parse(atob(payload)).session_id
+   if(!session_id)return bad(401)
+   const devices=db.from('push_devices')
+   if(post){
+     if(d.token===null)read(await devices.delete().eq('session_id',session_id).eq('uid',uid))
+     else{
+       if(typeof d.token!=='string'||! /^(Expo|Exponent)PushToken\[[a-zA-Z0-9_-]{8,200}\]$/.test(d.token))return bad()
+       read(await devices.upsert({uid,session_id,token:d.token}))
+     }
+   }
+   return reply({enabled:!!read(await devices.select('uid').eq('session_id',session_id).eq('uid',uid).maybeSingle())})
+ }
  if(route==='favorites'){
    if(post){
     if(!Number.isSafeInteger(d.id)||typeof d.saved!=='boolean')return bad()
@@ -99,6 +131,7 @@ Deno.serve(async req=>{
      id=read(await chats.upsert({listing:h.id,owner:h.owner,renter:uid,renter_name:name,owner_name:h.name,title:h.title},{onConflict:'listing,renter'}).select('id').single()).id
    }
    read(await db.from('notes').insert({thread:id,sender:uid,body:d.body.trim()}))
+   EdgeRuntime.waitUntil(notify(id,uid).catch(()=>console.warn("Notification unavailable")))
    return reply({id})
  }
  return bad(404)
