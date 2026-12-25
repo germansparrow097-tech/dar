@@ -5,7 +5,7 @@ import {PushSettings} from './Push';
 import {Button, Icon, Tap, Reveal, rust as accent, ink, olive, muted} from './UI';
 import Field from './Field';
 import {api} from './useListings';
-import {request} from './request';
+import {client,request} from './request';
 
 const time = sent => new Date(sent*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const today = sent => new Date(sent*1000).toDateString() === new Date().toDateString();
@@ -167,11 +167,20 @@ export default function Messages({home,back,initialThread=null,open,onAuth,homes
       } catch {
         if (!stopped) setOffline(true);
       } finally {loading=false}
-      if (!stopped) timer=setTimeout(poll,3000);
+      if (!stopped) timer=setTimeout(poll,60000);
     }
     poll();
+    let channel,connection;
+    if(userId)client().then(c=>{
+      if(stopped)return;
+      connection=c;
+      channel=c.channel('private-inbox').on('postgres_changes',
+        {event:'INSERT',schema:'public',table:'notes'},poll).subscribe(status=>{
+          if(status==='SUBSCRIBED')poll();
+        });
+    }).catch(()=>setOffline(true));
     const sub = AppState.addEventListener('change',state=>{if (state==='active') poll()});
-    return ()=>{stopped=true;clearTimeout(timer);sub.remove()};
+    return ()=>{stopped=true;if(channel)connection.removeChannel(channel);clearTimeout(timer);sub.remove()};
   },[revision,busy,demo,userId]);
 
   async function submit(path,data) {

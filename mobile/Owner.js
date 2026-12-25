@@ -274,7 +274,7 @@ function Profile({user,version,rows,open,changePhoto,logout,edit,save,busy,error
   const stackActions = width < 380 || fontScale > 1.1;
   return <>
     <View style={[s.row,{gap:14}]}>
-      {user.hasPhoto ? <Image source={{uri:api+'/api/photo?v='+version}} style={s.avatar}/> :
+      {user.hasPhoto ? <Image source={{uri:user.avatar}} style={s.avatar}/> :
         <View style={[s.avatar,s.center]}><Text style={[s.heading,{color:clay}]}>{(user.first[0]+user.last[0]).toUpperCase()}</Text></View>}
       <View style={s.fill}>
         <Text accessibilityRole="header" style={s.title}>{user.first} {user.last}</Text>
@@ -296,7 +296,7 @@ function Profile({user,version,rows,open,changePhoto,logout,edit,save,busy,error
     <Button primary icon="add-outline" onPress={()=>open('Publier')}>Publier une annonce</Button>
     {rows.map(home=><View key={home.id} style={s.card}>
       <View>
-        <Image source={{uri:api+home.pic+'?v='+version}} style={s.photo}/>
+        <Image source={{uri:home.pic}} style={s.photo}/>
         <View style={[s.row,s.badge,home.rented&&{backgroundColor:ink}]}>
           <Icon name={home.rented?'key-outline':'checkmark'} color="white" size={17}/>
           <Text style={s.badgeLabel}>{home.rented?'Loué':'Annonce publiée'}</Text>
@@ -370,9 +370,9 @@ export default function Owner({publish,open,centers,onAuth=()=>{},scrollTop=()=>
     run(async()=>{
       const photo = await choosePhoto(true);
       if (!photo) return;
-      await request('photo',photo);
+      const {avatar}=await request('photo',photo);
       refresh(Date.now());
-      setUser({...user,hasPhoto:true});
+      setUser({...user,avatar,hasPhoto:true});
       notify('Photo de profil mise à jour.');
     });
   }

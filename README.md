@@ -1,5 +1,9 @@
 ![Dar — Trouver un logement au Maroc](docs/dar.jpg)
 
+## Current mobile backend
+
+Expo now uses Dar Mobile on Supabase. The deployed dar Edge Function authenticates private operations using Supabase Auth. See supabase/functions/dar for its source and fresh project schema. Deploy with gateway JWT verification disabled because public browsing is anonymous and the function validates user tokens internally. Private Storage serves signed photos. Realtime refreshes participant inboxes with a one-minute polling fallback. Configure SMTP and confirmation redirect URLs before public signups. Native push delivery is not ported. The Express instructions below apply to the older prototype.
+
 # Dar
 
 Dar is a Moroccan rental marketplace in development. The [React Native and Expo demo](mobile) includes six fictional homes. Search by city or neighborhood, filter by rent, property type or bedrooms, and switch between the map and the feed without losing filters.

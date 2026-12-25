@@ -1,8 +1,8 @@
 import {useEffect, useState} from 'react';
-import {AppState, Platform} from 'react-native';
+import {AppState} from 'react-native';
 
-export const api = process.env.EXPO_PUBLIC_DAR_API_URL?.replace(/\/$/, '') ??
-  (Platform.OS === 'web' ? '' : null);
+import {request} from './request';
+export const api='';
 
 export function useListings(samples, tab) {
   const [homes, setHomes] = useState(samples);
@@ -18,9 +18,7 @@ export function useListings(samples, tab) {
       controller = new AbortController();
       const {signal} = controller;
       try {
-        const response = await fetch(api + '/api/listings', {signal, credentials:'include'});
-        if (!response.ok) throw Error('Listings unavailable');
-        const rows = await response.json();
+        const rows=await request('listings',undefined,signal);
         const available = rows.filter(row => !row.rented).map(row => ({
           ...row, source: {uri: api + row.pic}
         }));
