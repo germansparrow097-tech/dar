@@ -1,7 +1,8 @@
 import {useEffect, useState} from 'react';
 import {AppState} from 'react-native';
 
-import {request} from './request';
+import {example} from './samples';
+import {client,request} from './request';
 export const api='';
 
 export function useListings(samples, tab) {
@@ -18,12 +19,17 @@ export function useListings(samples, tab) {
       controller = new AbortController();
       const {signal} = controller;
       try {
-        const rows=await request('listings',undefined,signal);
+        const [rows,demos]=await Promise.all([
+          request('listings',undefined,signal),
+          process.env.EXPO_PUBLIC_DAR_EXAMPLES==='false'?null:
+            client().then(c=>c.from('demo_homes').select('*').order('id').abortSignal(signal))
+        ]);
+        const examples=demos?.data?.map(example) || samples;
         const available = rows.filter(row => !row.rented).map(row => ({
           ...row, source: {uri: api + row.pic}
         }));
         if (!signal.aborted) {
-          setHomes([...available, ...samples]);
+          setHomes([...available, ...examples]);
           setOffline(false);
         }
       } catch {

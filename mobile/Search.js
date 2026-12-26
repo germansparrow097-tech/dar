@@ -4,7 +4,7 @@ import {Tap,Button,Icon,Reveal,ink,line,muted,olive,paper,rust} from './UI';
 import Field from './Field';
 import {rent} from './samples';
 
-const aliases={Casablanca:'كازا الدار البيضاء',Gauthier:'غوتييه',Rabat:'الرباط',Agdal:'أكدال',Marrakech:'مراكش',Tanger:'طنجة',Fès:'فاس',Agadir:'أكادير'};
+const aliases={'Kénitra':'القنيطرة','Salé':'سلا',Casablanca:'كازا الدار البيضاء',Gauthier:'غوتييه',Rabat:'الرباط',Agdal:'أكدال',Marrakech:'مراكش',Tanger:'طنجة',Fès:'فاس',Agadir:'أكادير'};
 const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 export const initial={query:'',budget:'',type:'',rooms:0};
 export function filterHomes(homes,{query,budget,type,rooms}){

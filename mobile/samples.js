@@ -8,7 +8,7 @@ const villa=require('./photos/1613977257363-707ba9348227.jpg');
 const salle=require('./photos/1600607687920-4e2a09cf159d.jpg');
 const lounge=require('./photos/1560448204-e02f11c3d0e2.jpg');
 
-export const centers=[
+const library=[
  ['Appartement lumineux','Casablanca','Gauthier',4500,2,'Yasmine',33.589,-7.632,[salon,sejour],'Au cœur de Gauthier, un séjour ensoleillé avec balcon, deux chambres et une cuisine équipée. Les cafés, les commerces et le tramway sont à quelques minutes à pied.'],
  ['Studio avec terrasse','Rabat','Agdal',3200,1,'Mehdi',33.995,-6.851,[terrasse,salle],'Un studio meublé avec un coin salon et une terrasse au calme. À proximité de la gare Rabat-Agdal.'],
  ['Maison avec patio','Marrakech','Guéliz',6400,3,'Salma',31.634,-8.011,[patio,salon],'Trois chambres autour d’un patio ombragé par les orangers, dans une rue tranquille de Guéliz.'],
@@ -18,6 +18,13 @@ export const centers=[
 ].map(([title,city,area,price,rooms,owner,latitude,longitude,photos,desc],id)=>({
   id,title,city,area,price,rooms,owner,coordinate:{latitude,longitude},photos,desc,type:title.split(' ')[0],source:photos[0]
 }));
-export const samples=process.env.EXPO_PUBLIC_DAR_DEMO==='false'?[]:centers;
+export const centers=[...library,{city:'Kénitra',coordinate:{latitude:34.255,longitude:-6.581}},{city:'Salé',coordinate:{latitude:34.047,longitude:-6.811}}];
+export const samples=[];
+export const fallback=library.slice(0,3);
+export function example(row){
+  const {latitude,longitude,photo,description,...fields}=row;
+  const {photos,source}=library[photo];
+  return {...fields,coordinate:{latitude,longitude},type:row.title.split(' ')[0],photos,source,desc:description,shared:false};
+}
 export const rent=price=>Number(price).toLocaleString('fr-FR')+' DH';
 export const bedrooms=n=>n+' chambre'+(n>1?'s':'');

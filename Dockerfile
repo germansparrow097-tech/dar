@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS ui
 WORKDIR /build/mobile
 COPY mobile/ ./
-ENV CI=1 EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_DAR_DEMO=false
+ENV CI=1 EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_DAR_EXAMPLES=false
 RUN npm ci --no-audit --no-fund && ./node_modules/.bin/expo export --platform web --max-workers 2 --output-dir /web
 
 FROM node:24-bookworm-slim

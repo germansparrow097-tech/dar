@@ -10,7 +10,7 @@ import Messages from './Messages';
 import {useListings} from './useListings';
 import RentalMap from './RentalMap';
 import {useFavorites} from './useFavorites';
-import {centers,samples} from './samples';
+import {centers,samples,fallback} from './samples';
 import {Details,Empty,HomeCard,MapCard} from './Homes';
 import {Search,initial,filterHomes} from './Search';
 import {Button,Icon,Tap,MotionProvider,Reveal,Logo,useBrandFonts,ink,line,muted,paper,rust} from './UI';
@@ -41,7 +41,7 @@ function Dar(){
   const [demoThreads,write]=useState(samples.length?{0:['Bonjour, samedi matin est disponible pour une visite.']}:{});
   const favorites=useFavorites();
   const [examples,showExamples]=useState(samples.length>0);
-  const {homes,offline,refresh,refreshing}=useListings(examples?centers:samples,tab);
+  const {homes,offline,refresh,refreshing}=useListings(examples?fallback:samples,tab);
   const firstRun=!examples&&!homes.length&&!offline;
   const home=homes.find(h=>h.id===id);
   const feed=useRef(null),editor=useRef(null);
