@@ -14,8 +14,17 @@
       "favicon": "./assets/icon.png"
     },
     "ios": {
-      "bundleIdentifier": "ma.dar.rentals"
+      "bundleIdentifier": "ma.dar.rentals",
+      "entitlements": {
+        "aps-environment": "production"
+      }
     },
-    "userInterfaceStyle": "light"
+    "userInterfaceStyle": "light",
+    "extra": {
+      "eas": {
+        "projectId": "bbb5764e-b5bf-4472-befd-35c1325c208d"
+      }
+    },
+    "owner": "x-abdo-x"
   }
 }
